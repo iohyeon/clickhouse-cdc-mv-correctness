@@ -1,0 +1,6 @@
+rows in orders_cdc: 1000000, active parts: 1
+   ┌─query_id─────────────────┬─read_rows─┬─marks─┬─query_duration_ms─┐
+1. │ split-1795694430-default │   1090112 │   123 │                63 │
+2. │ split-1795694430-one     │   1000000 │   123 │               158 │
+   └──────────────────────────┴───────────┴───────┴───────────────────┘
+FilterSortedStreamByRange count in pipeline: 12

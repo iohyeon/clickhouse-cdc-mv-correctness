@@ -1,0 +1,123 @@
+# ./bench/env.sh
+version: 25.8.33.6
+N=1000000 BATCHES=10
+source_orders rows: 1598633, orders: 1000000, changed orders: 299227
+loaded
+host: MacBookPro15,1, Intel(R) Core(TM) i7-8850H CPU @ 2.60GHz, RAM 16GB, macOS 15.7.9
+docker: engine 28.3.2, Docker Desktop, CPUs 12, memory 8219123712
+clickhouse: 25.8.33.6
+log_query_views	1
+max_insert_block_size	1048449
+max_threads	\'auto(12)\'
+optimize_move_to_prewhere_if_final	0
+use_query_cache	0
+use_uncompressed_cache	0
+Received exception from server (version 25.8.33):
+Code: 43. DB::Exception: Received from localhost:9000. DB::Exception: Cannot format String because it's not a numeric type: In scope SELECT name, formatReadableSize(value) FROM system.server_settings WHERE name IN ('mark_cache_size', 'uncompressed_cache_size', 'max_server_memory_usage'). (ILLEGAL_TYPE_OF_ARGUMENT)
+(query: SELECT name, formatReadableSize(value) FROM system.server_settings WHERE name IN ('mark_cache_size','uncompressed_cache_size','max_server_memory_usage') FORMAT TSV)
+# ./bench/insert_cost.sh
+[INSERT]
+   ┌─target──────────────┬─inserts─┬─written_rows─┬─duration_ms_sum─┬─max_memory─┐
+1. │ bench.orders_cdc    │      40 │      3197386 │           13763 │ 100.98 MiB │
+2. │ bench.orders_plain  │      40 │      1598633 │            5355 │ 9.60 MiB   │
+3. │ bench.orders_signed │      40 │      2197386 │           10846 │ 14.94 MiB  │
+   └─────────────────────┴─────────┴──────────────┴─────────────────┴────────────┘
+[VIEW]
+   ┌─view_name──────────────────┬─runs─┬─read_rows─┬─written_rows─┬─view_ms_sum─┐
+1. │ bench.mv_order_latest      │   40 │   1598633 │      1598633 │        8104 │
+2. │ bench.mv_paid_daily_naive  │   40 │   1598633 │          120 │         581 │
+3. │ bench.mv_paid_daily_signed │   40 │   2197266 │          120 │         551 │
+   └────────────────────────────┴──────┴───────────┴──────────────┴─────────────┘
+[PARTS]
+   ┌─table─────────────┬─parts─┬────rows─┬─on_disk───┐
+1. │ order_latest      │    40 │ 1598633 │ 14.24 MiB │
+2. │ orders_cdc        │    40 │ 1598633 │ 19.76 MiB │
+3. │ orders_plain      │    40 │ 1598633 │ 19.76 MiB │
+4. │ orders_signed     │    40 │ 2197266 │ 26.07 MiB │
+5. │ paid_daily_naive  │    40 │     120 │ 13.26 KiB │
+6. │ paid_daily_signed │    40 │     120 │ 13.25 KiB │
+7. │ source_orders     │     2 │ 1598633 │ 20.58 MiB │
+   └───────────────────┴───────┴─────────┴───────────┘
+# ./bench/refresh.sh (병합 전)
+refresh 1	1769	2325370	85.52 MiB	30
+refresh 2	843	2325370	85.52 MiB	30
+refresh 3	772	2325370	85.52 MiB	30
+[갱신용 INSERT, 최근 3회]
+   ┌──────────event_time─┬─query_duration_ms─┬─read_rows─┬─read_bytes─┬─memory────┐
+1. │ 2026-11-26 11:58:10 │               740 │   2325370 │ 85.52 MiB  │ 60.93 MiB │
+2. │ 2026-11-26 11:58:08 │               784 │   2325370 │ 85.52 MiB  │ 62.84 MiB │
+3. │ 2026-11-26 11:58:06 │              1737 │   2325370 │ 85.52 MiB  │ 69.53 MiB │
+   └─────────────────────┴───────────────────┴───────────┴────────────┴───────────┘
+# ./bench/read.sh unmerged
+부하(시작): 12.52 23.27 29.10
+final | 결과 414668311.42
+argmax | 결과 414668311.42
+naive | 결과 696749792.64
+signed | 결과 414668311.42
+latest | 결과 414668311.42
+refreshable | 결과 414668311.42
+   ┌─q───────────┬─read_rows_1to5──────────────────────────┬─read_rows_med─┬─read_bytes_med─┬─memory_med─┬─ms_1to5─────────────┬─ms_med─┐
+1. │ final       │ 2325370 2325370 2325370 2325370 2325370 │       2325370 │ 81.08 MiB      │ 60.17 MiB  │ 578 548 650 575 621 │    578 │
+2. │ argmax      │ 1598633 1598633 1598633 1598633 1598633 │       1598633 │ 55.46 MiB      │ 529.24 MiB │ 792 362 430 352 408 │    408 │
+3. │ naive       │ 120 120 120 120 120                     │           120 │ 1.88 KiB       │ 829.93 KiB │ 28 27 27 28 27      │     27 │
+4. │ signed      │ 120 120 120 120 120                     │           120 │ 1.88 KiB       │ 829.69 KiB │ 26 27 35 25 27      │     27 │
+5. │ latest      │ 1598633 1598633 1598633 1598633 1598633 │       1598633 │ 329.31 MiB     │ 537.21 MiB │ 587 766 441 572 475 │    572 │
+6. │ refreshable │ 30 30 30 30 30                          │            30 │ 480.00 B       │ 170.80 KiB │ 18 12 13 142 20     │     18 │
+   └─────────────┴─────────────────────────────────────────┴───────────────┴────────────────┴────────────┴─────────────────────┴────────┘
+[cold: 마크 캐시를 비운 뒤 1회]
+   ┌─q───────────┬─read_rows─┬─read_bytes─┬─memory─────┬──ms─┐
+1. │ final       │   2325370 │ 81.08 MiB  │ 70.37 MiB  │ 518 │
+2. │ argmax      │   1598633 │ 55.46 MiB  │ 562.04 MiB │ 376 │
+3. │ naive       │       120 │ 1.88 KiB   │ 822.09 KiB │  30 │
+4. │ signed      │       120 │ 1.88 KiB   │ 787.06 KiB │  26 │
+5. │ latest      │   1598633 │ 329.31 MiB │ 553.69 MiB │ 575 │
+6. │ refreshable │        30 │ 480.00 B   │ 174.91 KiB │  14 │
+   └─────────────┴───────────┴────────────┴────────────┴─────┘
+부하(끝): 17.23 22.63 28.51
+# ./bench/merge.sh
+   ┌─table──────────────────────────────────────────┬─parts─┬────rows─┐
+1. │ .inner_id.0256cf7b-b100-4f13-964a-d7a31a9fe10e │     1 │      30 │
+2. │ order_latest                                   │     1 │ 1000000 │
+3. │ orders_cdc                                     │     1 │ 1000000 │
+4. │ orders_plain                                   │     1 │ 1000000 │
+5. │ orders_signed                                  │     1 │ 1000000 │
+6. │ paid_daily_naive                               │     1 │      30 │
+7. │ paid_daily_signed                              │     1 │      30 │
+8. │ source_orders                                  │     2 │ 1598633 │
+   └────────────────────────────────────────────────┴───────┴─────────┘
+# ./bench/refresh.sh (병합 뒤)
+refresh 1	175	1090112	40.13 MiB	30
+refresh 2	154	1090112	40.13 MiB	30
+refresh 3	189	1090112	40.13 MiB	30
+[갱신용 INSERT, 최근 3회]
+   ┌──────────event_time─┬─query_duration_ms─┬─read_rows─┬─read_bytes─┬─memory────┐
+1. │ 2026-11-26 11:59:21 │               151 │   1090112 │ 40.13 MiB  │ 38.91 MiB │
+2. │ 2026-11-26 11:59:19 │               123 │   1090112 │ 40.13 MiB  │ 38.80 MiB │
+3. │ 2026-11-26 11:59:18 │               138 │   1090112 │ 40.13 MiB  │ 40.88 MiB │
+   └─────────────────────┴───────────────────┴───────────┴────────────┴───────────┘
+# ./bench/read.sh merged
+부하(시작): 14.37 21.63 28.02
+final | 결과 414668311.42
+argmax | 결과 414668311.42
+naive | 결과 696749792.64
+signed | 결과 414668311.42
+latest | 결과 414668311.42
+refreshable | 결과 414668311.42
+   ┌─q───────────┬─read_rows_1to5──────────────────────────┬─read_rows_med─┬─read_bytes_med─┬─memory_med─┬─ms_1to5─────────────┬─ms_med─┐
+1. │ final       │ 1090112 1090112 1090112 1090112 1090112 │       1090112 │ 38.05 MiB      │ 45.67 MiB  │ 73 81 73 80 122     │     80 │
+2. │ argmax      │ 1000000 1000000 1000000 1000000 1000000 │       1000000 │ 34.90 MiB      │ 246.34 MiB │ 309 248 246 255 243 │    248 │
+3. │ naive       │ 30 30 30 30 30                          │            30 │ 480.00 B       │ 150.67 KiB │ 16 15 14 16 15      │     15 │
+4. │ signed      │ 30 30 30 30 30                          │            30 │ 480.00 B       │ 150.84 KiB │ 14 12 13 15 14      │     14 │
+5. │ latest      │ 1000000 1000000 1000000 1000000 1000000 │       1000000 │ 205.99 MiB     │ 254.18 MiB │ 276 296 304 307 287 │    296 │
+6. │ refreshable │ 30 30 30 30 30                          │            30 │ 480.00 B       │ 169.63 KiB │ 17 13 13 11 14      │     13 │
+   └─────────────┴─────────────────────────────────────────┴───────────────┴────────────────┴────────────┴─────────────────────┴────────┘
+[cold: 마크 캐시를 비운 뒤 1회]
+   ┌─q───────────┬─read_rows─┬─read_bytes─┬─memory─────┬──ms─┐
+1. │ final       │   1090112 │ 38.05 MiB  │ 38.37 MiB  │ 126 │
+2. │ argmax      │   1000000 │ 34.90 MiB  │ 256.41 MiB │ 295 │
+3. │ naive       │        30 │ 480.00 B   │ 149.14 KiB │  12 │
+4. │ signed      │        30 │ 480.00 B   │ 153.44 KiB │  14 │
+5. │ latest      │   1000000 │ 205.99 MiB │ 261.06 MiB │ 291 │
+6. │ refreshable │        30 │ 480.00 B   │ 179.20 KiB │  21 │
+   └─────────────┴───────────┴────────────┴────────────┴─────┘
+부하(끝): 13.87 20.71 27.43

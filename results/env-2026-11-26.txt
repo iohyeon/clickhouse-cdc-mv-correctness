@@ -1,0 +1,12 @@
+host: MacBookPro15,1, Intel(R) Core(TM) i7-8850H CPU @ 2.60GHz, RAM 16GB, macOS 15.7.9
+docker: engine 28.3.2, Docker Desktop, CPUs 12, memory 8219123712
+clickhouse: 25.8.33.6
+log_query_views	1
+max_insert_block_size	1048449
+max_threads	\'auto(12)\'
+optimize_move_to_prewhere_if_final	0
+use_query_cache	0
+use_uncompressed_cache	0
+max_server_memory_usage	6.89 GiB
+uncompressed_cache_size	8.00 GiB
+mark_cache_size	5.00 GiB
