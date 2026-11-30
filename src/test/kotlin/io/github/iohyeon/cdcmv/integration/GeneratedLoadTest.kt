@@ -60,6 +60,15 @@ class GeneratedLoadTest {
     }
 
     @Test
+    fun `생성 데이터의 행 수와 정답, 대체된 PAID 금액은 결정적인 값이다`() {
+        // 02_generate.sql 은 order_id 의 해시로 값을 정하므로 실행마다 같다. 생성 규칙이 바뀌면 이 값도 함께 바꿔야 한다
+        assertThat(truth.changedOrders).isEqualTo(2_967)
+        assertThat(client.scalar("SELECT count() FROM $db.orders_cdc")).isEqualTo("15986")
+        assertThat(truth.paidSum).isEqualByComparingTo("4166466.15")
+        assertThat(truth.supersededPaidSum).isEqualByComparingTo("2833065.83")
+    }
+
+    @Test
     fun `orders_cdc 에 들어간 행은 원천 이력과 같은 행 묶음이다`() {
         // 행 수만이 아니라 값과 개수까지 같아야 한다(적재 누락, 중복, 값 변형이 없는지)
         assertThat(database.cdcRows(db).groupingBy { it }.eachCount())
@@ -75,6 +84,8 @@ class GeneratedLoadTest {
         println("RESULT | orders_signed 행 | ${actual.size} | 취소 행 ${actual.count { it.sign == -1 }}")
 
         assertThat(actual).hasSize(expected.size)
+        assertThat(actual).hasSize(21_972)
+        assertThat(actual.count { it.sign == -1 }).isEqualTo(5_986)
         assertThat(actual.groupingBy { it }.eachCount()).isEqualTo(expected.groupingBy { it }.eachCount())
     }
 

@@ -30,6 +30,8 @@ class RefreshableTest {
     fun `갱신 뒤 들어온 환불은 다음 갱신 전까지 갱신형 뷰에 반영되지 않는다`() {
         val db = "stale"
         database.create(db)
+        // 정답을 FINAL 없이 읽은 행으로 계산하므로 병합이 끼어들지 않게 한다
+        database.stopMerges(db, "orders_cdc")
         replayer.replay(db, GeneratedInOrder(key = db, label = "갱신 지연", orders = 1_000, batches = 1))
 
         // EMPTY 로 만들었으므로 첫 갱신 전에는 비어 있다
@@ -37,6 +39,7 @@ class RefreshableTest {
 
         database.refresh(db)
         val before = GroundTruth(database.cdcRows(db)).paidSum
+        assertThat(before).isEqualByComparingTo("402869.13")
         assertThat(database.paidSum(RefreshableMv, db)).isEqualByComparingTo(before)
         val naiveBefore = database.paidSum(NaiveIncrementalMv, db)
 
@@ -53,6 +56,7 @@ class RefreshableTest {
         )
         val after = GroundTruth(database.cdcRows(db)).paidSum
         assertThat(after).isEqualByComparingTo(before - amount.toBigDecimal())
+        assertThat(after).isEqualByComparingTo("402049.26")
 
         val stale = database.paidSum(RefreshableMv, db)
         println("RESULT | 갱신형 뷰 | 갱신 직후 $before | 환불 뒤 정답 $after | 갱신 전 뷰 값 $stale")

@@ -1,10 +1,10 @@
 > Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :processResources NO-SOURCE
-> Task :processTestResources NO-SOURCE
-> Task :compileKotlin
+> Task :compileKotlin UP-TO-DATE
 > Task :compileJava NO-SOURCE
+> Task :processResources NO-SOURCE
 > Task :classes UP-TO-DATE
-> Task :jar
+> Task :jar UP-TO-DATE
+> Task :processTestResources NO-SOURCE
 > Task :compileTestKotlin
 > Task :compileTestJava NO-SOURCE
 > Task :testClasses UP-TO-DATE
@@ -162,6 +162,8 @@ GeneratedLoadTest > 방식 1 FINAL과 argMax로 읽은 합계는 정답과 같�
 
 GeneratedLoadTest > 방식 1 FINAL과 argMax로 읽은 합계는 정답과 같다() PASSED
 
+GeneratedLoadTest > 생성 데이터의 행 수와 정답, 대체된 PAID 금액은 결정적인 값이다() PASSED
+
 GeneratedLoadTest > 생성 데이터는 주문 1만 건이고 약 30퍼센트가 나중에 바뀐다() PASSED
 
 GeneratedLoadTest > 방식 4 주문별 argMax 상태를 쌓으면 두 번째 집계 뒤 정답과 같다() STANDARD_OUT
@@ -194,6 +196,8 @@ RefreshableTest > 갱신 뒤 들어온 환불은 다음 갱신 전까지 갱신�
 
 ReplacingMergeTreeSemanticsTest > is_deleted 가 1 인 버전이 최신이면 FINAL 결과에서 주문이 빠진다() PASSED
 
+ReplacingMergeTreeSemanticsTest > FINAL 질의의 status 조건은 optimize_move_to_prewhere_if_final 을 켜도 FINAL 뒤에 적용되고, 직접 쓴 PREWHERE 만 앞에 적용된다() PASSED
+
 ReplacingMergeTreeSemanticsTest > 높은 버전이 먼저 도착해도 FINAL 은 높은 버전을 남긴다() PASSED
 
 ScenariosTest > 시나리오마다 데이터베이스 이름이 겹치지 않는다() PASSED
@@ -212,5 +216,5 @@ StrategyCatalogTest > 읽기 질의는 방식이 밝힌 테이블을 읽는다()
 
 StrategyCatalogTest > 증분 뷰와 갱신형 뷰는 방식이 밝힌 입력 테이블에서 대상 테이블로 쓴다() PASSED
 
-BUILD SUCCESSFUL in 23s
-4 actionable tasks: 4 executed
+BUILD SUCCESSFUL in 33s
+4 actionable tasks: 2 executed, 2 up-to-date
