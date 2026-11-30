@@ -365,6 +365,11 @@ MacBookPro15,1, Intel Core i7-8850H, 메모리 16GB, macOS 15.7.9, Docker Deskto
 - `bench/`: 측정 스크립트, 공통 설정(`common.sh`), 전체 순서 실행(`all.sh`).
 - `results/`: README 숫자의 원시 출력.
 
+## 관련 글
+
+- [ClickHouse 서울 밋업 후기](https://develop-tracking.tistory.com/entry/ClickHouse-서울-밋업-후기-ClickHouse를-고를-때-실시간이-더-중요하다고-봤습니다): 이 실험을 하게 된 배경입니다.
+- [변경되는 주문에 증분 Materialized View를 걸면 합계가 왜 두 번 잡힐까: ClickHouse에서 다섯 방식 비교](https://develop-tracking.tistory.com/entry/변경되는-주문에-증분-Materialized-View를-걸면-합계가-왜-두-번-잡힐까-ClickHouse에서-다섯-방식-비교): 이 저장소의 결과를 설명한 글입니다.
+
 ## 참고 문서
 
 - [ClickHouse, ReplacingMergeTree](https://clickhouse.com/docs/engines/table-engines/mergetree-family/replacingmergetree)
