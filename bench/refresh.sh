@@ -1,6 +1,7 @@
 #!/bin/sh
 # 갱신형 구체화 뷰를 3회 갱신하고, 회차마다 system.view_refreshes 의 소요 시간, 읽은 행, 쓴 행과
 # query_log 에 남는 갱신용 INSERT 의 메모리를 출력한다.
+set -e
 . "$(dirname "$0")/common.sh"
 for i in 1 2 3; do
   ch -q "SYSTEM REFRESH VIEW $DB.rmv_paid_daily"

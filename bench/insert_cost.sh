@@ -3,6 +3,7 @@
 #   [INSERT] 대상 테이블별 INSERT 횟수, written_rows 합(구체화 뷰가 쓴 행 포함 여부는 아래 뷰별 값과 비교해 판단), 소요 시간 합, 최대 메모리
 #   [VIEW]   구체화 뷰별로 읽은 행, 쓴 행, 뷰 처리 시간 합
 #   [PARTS]  활성 파트 수와 행 수, 디스크 크기
+set -e
 . "$(dirname "$0")/common.sh"
 ch -q "SYSTEM FLUSH LOGS"
 echo "[INSERT]"

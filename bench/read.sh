@@ -5,6 +5,7 @@
 #   운영체제 페이지 캐시는 비우지 않으므로 cold 줄도 디스크에서 읽은 값이라고 볼 수 없다.
 # 쿼리 캐시는 쓰지 않는다(use_query_cache=0). 압축 해제 캐시는 기본 설정(use_uncompressed_cache=0)대로 쓰지 않는다.
 # 사용법: read.sh 표시이름   (예: unmerged, merged)
+set -e
 . "$(dirname "$0")/common.sh"
 LABEL=${1:-run}
 RUNID=$LABEL-$(date +%s)
@@ -24,11 +25,11 @@ ch -q "
 SELECT
   splitByChar('-', query_id)[3] AS q,
   arrayStringConcat(groupArray(toString(read_rows)), ' ') AS read_rows_1to5,
-  median(read_rows) AS read_rows_med,
-  formatReadableSize(median(read_bytes)) AS read_bytes_med,
-  formatReadableSize(median(memory_usage)) AS memory_med,
+  medianExact(read_rows) AS read_rows_med,
+  formatReadableSize(medianExact(read_bytes)) AS read_bytes_med,
+  formatReadableSize(medianExact(memory_usage)) AS memory_med,
   arrayStringConcat(groupArray(toString(query_duration_ms)), ' ') AS ms_1to5,
-  median(query_duration_ms) AS ms_med
+  medianExact(query_duration_ms) AS ms_med
 FROM (SELECT * FROM system.query_log WHERE type = 'QueryFinish' AND query_id LIKE '$RUNID-%' AND query_id NOT LIKE '%-0' AND query_id NOT LIKE '%-cold' ORDER BY event_time_microseconds)
 GROUP BY q ORDER BY indexOf(['final','argmax','naive','signed','latest','latest_tuple','refreshable'], q)
 FORMAT PrettyCompactMonoBlock"

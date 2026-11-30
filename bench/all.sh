@@ -5,11 +5,13 @@
 set -e
 dir=$(dirname "$0")
 echo "=== ${1:-run} $(LC_ALL=C date '+%Y-%m-%d %H:%M:%S %Z') ==="
+echo "부하(회차 시작): $(uptime | sed 's/.*load averages*: //')"
 "$dir/up.sh"
 "$dir/env.sh"
 "$dir/insert_cost.sh"
 "$dir/refresh.sh"
 "$dir/read.sh" unmerged
+"$dir/final_split.sh"
 "$dir/merge.sh"
 "$dir/refresh.sh"
 "$dir/read.sh" merged

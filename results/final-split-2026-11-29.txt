@@ -1,0 +1,35 @@
+=== final-split 2026-11-29 16:24:09 KST ===
+version: 25.8.33.6
+N=1000000 BATCHES=10
+source_orders rows: 1598633, orders: 1000000, changed orders: 299227
+loaded
+[병합 전]
+rows in orders_cdc: 1598633, active parts: 40
+   ┌─query_id────────────────────────┬─max_threads─┬─read_rows─┬─marks─┬─query_duration_ms─┐
+1. │ split-1795937082-threads1       │ 1           │   1598633 │   190 │               350 │
+2. │ split-1795937082-threads2       │ 2           │   1958799 │   190 │               405 │
+3. │ split-1795937082-threads4       │ 4           │   2325370 │   190 │               218 │
+4. │ split-1795937082-threads8       │ 8           │   2325370 │   190 │               179 │
+5. │ split-1795937082-threadsdefault │             │   2325370 │   190 │               746 │
+   └─────────────────────────────────┴─────────────┴───────────┴───────┴───────────────────┘
+FilterSortedStreamByRange count in pipeline: 3
+   ┌─table──────────────┬─parts─┬────rows─┐
+1. │ order_latest       │     1 │ 1000000 │
+2. │ order_latest_tuple │     1 │ 1000000 │
+3. │ orders_cdc         │     1 │ 1000000 │
+4. │ orders_plain       │     1 │ 1000000 │
+5. │ orders_signed      │     1 │ 1000000 │
+6. │ paid_daily_naive   │     1 │      30 │
+7. │ paid_daily_signed  │     1 │      30 │
+8. │ source_orders      │     2 │ 1598633 │
+   └────────────────────┴───────┴─────────┘
+[병합 뒤]
+rows in orders_cdc: 1000000, active parts: 1
+   ┌─query_id────────────────────────┬─max_threads─┬─read_rows─┬─marks─┬─query_duration_ms─┐
+1. │ split-1795937100-threads1       │ 1           │   1000000 │   123 │               171 │
+2. │ split-1795937100-threads2       │ 2           │   1008192 │   123 │                63 │
+3. │ split-1795937100-threads4       │ 4           │   1024576 │   123 │                55 │
+4. │ split-1795937100-threads8       │ 8           │   1057344 │   123 │                47 │
+5. │ split-1795937100-threadsdefault │             │   1090112 │   123 │                69 │
+   └─────────────────────────────────┴─────────────┴───────────┴───────┴───────────────────┘
+FilterSortedStreamByRange count in pipeline: 12

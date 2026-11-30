@@ -1,5 +1,6 @@
 #!/bin/sh
 # 측정 환경을 출력한다.
+set -e
 . "$(dirname "$0")/common.sh"
 echo "host: $(sysctl -n hw.model 2>/dev/null), $(sysctl -n machdep.cpu.brand_string 2>/dev/null), RAM $(( $(sysctl -n hw.memsize 2>/dev/null || echo 0) / 1073741824 ))GB, macOS $(sw_vers -productVersion 2>/dev/null)"
 echo "docker: $(docker info --format 'engine {{.ServerVersion}}, {{.OperatingSystem}}, CPUs {{.NCPU}}, memory {{.MemTotal}}')"
