@@ -152,7 +152,7 @@ sequenceDiagram
 
 ## 실행 방법
 
-필요한 것: JDK 21, Docker. Kotlin 2.0.21, Gradle 래퍼, JUnit 5, AssertJ, Testcontainers 1.20.4, clickhouse-jdbc 0.9.9를 씁니다. 테스트와 측정 모두 `clickhouse/clickhouse-server:25.8.33.6` 이미지를 씁니다.
+필요한 것: JDK 21, Docker. Kotlin 2.0.21, Gradle 래퍼, JUnit 5, AssertJ, Testcontainers 1.21.4, clickhouse-jdbc 0.9.9를 씁니다. 테스트와 측정 모두 `clickhouse/clickhouse-server:25.8.33.6` 이미지를 씁니다.
 
 테스트 전체(이미지를 내려받은 뒤 1분 안팎)
 
