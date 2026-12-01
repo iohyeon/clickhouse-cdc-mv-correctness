@@ -1,6 +1,7 @@
 #!/bin/sh
 # 측정용 ClickHouse 컨테이너(chmv)를 띄우고 주문 N 건(기본 100만)을 만들어 버전 순서대로 적재한다.
 #   N: 주문 수, BATCHES: 버전 하나를 나눠 넣는 INSERT 횟수(기본 10)
+#   PORT: 지정하면 HTTP 포트(8123)를 이 번호로 열어 브라우저에서 http://localhost:PORT/play 로 질의할 수 있다
 # 모든 테이블의 병합을 멈춘 채 적재한다(SYSTEM STOP MERGES). 병합 전 상태를 read.sh 로 먼저 재고, merge.sh 로 병합한 뒤 다시 잰다.
 # 적재 비용 비교용으로, 구체화 뷰가 걸리지 않은 같은 구조의 테이블 orders_plain 에도 같은 행을 같은 순서로 넣는다.
 # 적재 INSERT 는 log_comment='load' 로 표시해 insert_cost.sh 가 query_log 에서 찾는다.
@@ -9,7 +10,7 @@ set -e
 N=${N:-1000000}
 BATCHES=${BATCHES:-10}
 docker rm -f "$NAME" >/dev/null 2>&1 || true
-docker run -d --name "$NAME" --ulimit nofile=262144:262144 -e CLICKHOUSE_SKIP_USER_SETUP=1 "$IMAGE" >/dev/null
+docker run -d --name "$NAME" --ulimit nofile=262144:262144 ${PORT:+-p "$PORT:8123"} -e CLICKHOUSE_SKIP_USER_SETUP=1 "$IMAGE" >/dev/null
 until ch -q "SELECT 1" >/dev/null 2>&1; do sleep 1; done
 echo "version: $(ch -q 'SELECT version()')"
 echo "N=$N BATCHES=$BATCHES"
