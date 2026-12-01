@@ -171,7 +171,7 @@ sequenceDiagram
 측정(주문 100만 건, 5분 안팎)
 
 ```bash
-./bench/up.sh            # 측정용 컨테이너 chmv를 띄우고 병합을 멈춘 채 적재합니다(기본 N=1000000, BATCHES=10)
+./bench/up.sh            # 측정용 컨테이너 chmv를 띄우고 병합을 멈춘 채 적재합니다(기본 N=1000000, BATCHES=10, PORT를 주면 HTTP 포트를 엽니다)
 ./bench/env.sh           # 장비, Docker, ClickHouse 설정
 ./bench/insert_cost.sh   # 적재 쪽: INSERT별 written_rows와 시간, 뷰별 쓴 행, 테이블별 파트 수
 ./bench/refresh.sh       # 갱신형 뷰 3회 갱신의 시간과 읽은 행
@@ -189,6 +189,87 @@ docker rm -f chmv
 - 읽기 측정값(`read_rows`, `read_bytes`, `memory_usage`, `query_duration_ms`)은 `system.query_log`에서 질의 ID로 꺼냅니다.
 - 방식 1의 `final` 질의는 `WHERE status = 'PAID'`가 FINAL 처리 뒤에 적용되어야 맞습니다. 조건이 먼저 적용되면 최신 버전이 REFUNDED인 주문에서 이전 PAID 행이 최신 행처럼 남기 때문입니다. PREWHERE는 다른 컬럼을 읽기 전에 먼저 행을 거르는 조건입니다. 25.8에서는 WHERE 조건을 PREWHERE로 옮기는 `optimize_move_to_prewhere_if_final`(기본값 0)을 1로 켜도 FINAL 질의에서는 정렬 키(`order_id`) 조건만 PREWHERE로 옮기므로 결과가 바뀌지 않았습니다. 조건이 먼저 적용되는 것은 `FINAL PREWHERE status = 'PAID'`처럼 PREWHERE를 직접 쓴 경우였고, 순서 뒤바뀜 시나리오에서 정답 30.00 대신 80.00이 나왔습니다. 세 경우 모두 `ReplacingMergeTreeSemanticsTest`가 단언합니다.
 - 쿼리 캐시는 끄고(`use_query_cache=0`), `use_uncompressed_cache=0` 기본값을 그대로 둡니다. 5회 측정은 마크 캐시(그래뉼 위치 색인인 마크를 메모리에 두는 캐시)가 찬 상태이고, 마지막 1회는 `SYSTEM DROP MARK CACHE`와 `SYSTEM DROP UNCOMPRESSED CACHE` 뒤에 실행합니다. 운영체제 페이지 캐시는 비우지 않으므로 이 1회도 디스크에서 읽은 값은 아닙니다.
+
+## 실행하면 보이는 것
+
+아래 화면과 출력은 이 저장소를 그대로 실행해 얻은 것입니다.
+
+### 테스트
+
+`./gradlew test`를 실행하면 Gradle이 `build/reports/tests/test/index.html`에 리포트를 만듭니다. 단위 테스트 23건과 통합 테스트 56건이 모두 통과합니다.
+
+![Gradle 테스트 리포트: 79건 통과](docs/images/test-report.png)
+
+통합 테스트는 확인한 합계를 `RESULT |` 줄로 출력합니다. 전달 시나리오별 줄은 다음과 같습니다([전체 출력](results/test-2026-11-29.txt)).
+
+```text
+RESULT | 정상 순서 | 정답 4166466.15 | final 4166466.15 | argmax 4166466.15 | naive 6999531.98 | signed 4166466.15 | latest 4166466.15 | latest_tuple 4166466.15 | refreshable 4166466.15
+RESULT | 중복 전달 | 정답 100.00 | final 100.00 | argmax 100.00 | naive 270.00 | signed 70.00 | latest 100.00 | latest_tuple 100.00 | refreshable 100.00
+RESULT | 순서 뒤바뀜 | 정답 30.00 | final 30.00 | argmax 30.00 | naive 80.00 | signed 30.00 | latest 30.00 | latest_tuple 30.00 | refreshable 30.00
+RESULT | 삭제 | 정답 30.00 | final 30.00 | argmax 30.00 | naive 110.00 | signed 30.00 | latest 30.00 | latest_tuple 30.00 | refreshable 30.00
+RESULT | 갱신형 뷰 | 갱신 직후 402869.13 | 환불 뒤 정답 402049.26 | 갱신 전 뷰 값 402869.13
+```
+
+### ClickHouse에서 직접 조회
+
+`PORT`를 주고 적재하면 컨테이너의 HTTP 포트가 열리고, ClickHouse에 들어 있는 웹 질의 화면(`/play`)에서 실험 테이블을 직접 조회할 수 있습니다.
+
+```bash
+PORT=8123 ./bench/up.sh
+# 브라우저에서 http://localhost:8123/play 를 열고 사용자 default 로 질의합니다
+```
+
+주문 100만 건을 적재한 상태에서 `final` 합계, 증분 뷰(`naive`) 합계, FINAL 없이 읽은 PAID 행 전체의 합을 함께 읽은 화면입니다. 증분 뷰 합계가 정답보다 282,081,481.22 크고, FINAL 없이 읽은 PAID 행 전체의 합과 같습니다.
+
+![ClickHouse Play에서 final 합계와 증분 뷰 합계를 비교한 화면](docs/images/query-play.png)
+
+일곱 질의의 합계는 `./bench/read.sh`가 질의마다 한 줄씩 출력합니다([`bench-2026-11-29-run1.txt`](results/bench-2026-11-29-run1.txt)). `refreshable`은 `./bench/refresh.sh`로 갱신한 뒤의 값입니다.
+
+```text
+final | 결과 414668311.42
+argmax | 결과 414668311.42
+naive | 결과 696749792.64
+signed | 결과 414668311.42
+latest | 결과 414668311.42
+latest_tuple | 결과 414668311.42
+refreshable | 결과 414668311.42
+```
+
+`./bench/final_split.sh`는 같은 FINAL 질의를 스레드 수별로 실행해 `system.query_log`의 read_rows를 출력합니다([`final-split-2026-11-29.txt`](results/final-split-2026-11-29.txt)). 결과 절의 스레드 수별 표는 이 출력에서 옮겼습니다.
+
+<details>
+<summary>병합 전과 병합 뒤 출력</summary>
+
+```text
+[병합 전]
+rows in orders_cdc: 1598633, active parts: 40
+   ┌─query_id────────────────────────┬─max_threads─┬─read_rows─┬─marks─┬─query_duration_ms─┐
+1. │ split-1795937082-threads1       │ 1           │   1598633 │   190 │               350 │
+2. │ split-1795937082-threads2       │ 2           │   1958799 │   190 │               405 │
+3. │ split-1795937082-threads4       │ 4           │   2325370 │   190 │               218 │
+4. │ split-1795937082-threads8       │ 8           │   2325370 │   190 │               179 │
+5. │ split-1795937082-threadsdefault │             │   2325370 │   190 │               746 │
+   └─────────────────────────────────┴─────────────┴───────────┴───────┴───────────────────┘
+FilterSortedStreamByRange count in pipeline: 3
+[병합 뒤]
+rows in orders_cdc: 1000000, active parts: 1
+   ┌─query_id────────────────────────┬─max_threads─┬─read_rows─┬─marks─┬─query_duration_ms─┐
+1. │ split-1795937100-threads1       │ 1           │   1000000 │   123 │               171 │
+2. │ split-1795937100-threads2       │ 2           │   1008192 │   123 │                63 │
+3. │ split-1795937100-threads4       │ 4           │   1024576 │   123 │                55 │
+4. │ split-1795937100-threads8       │ 8           │   1057344 │   123 │                47 │
+5. │ split-1795937100-threadsdefault │             │   1090112 │   123 │                69 │
+   └─────────────────────────────────┴─────────────┴───────────┴───────┴───────────────────┘
+FilterSortedStreamByRange count in pipeline: 12
+```
+
+</details>
+
+### CI
+
+GitHub Actions가 push마다 같은 이미지(`clickhouse/clickhouse-server:25.8.33.6`)로 전체 테스트를 실행합니다([실행 기록](https://github.com/iohyeon/clickhouse-cdc-mv-correctness/actions)).
+
+![GitHub Actions 실행 결과: Success](docs/images/ci-run.png)
 
 ## 결과
 
@@ -364,6 +445,7 @@ MacBookPro15,1, Intel Core i7-8850H, 메모리 16GB, macOS 15.7.9, Docker Deskto
 - `src/test/kotlin/io/github/iohyeon/cdcmv/support/`: 통합 테스트가 함께 쓰는 ClickHouse 컨테이너.
 - `bench/`: 측정 스크립트, 공통 설정(`common.sh`), 전체 순서 실행(`all.sh`).
 - `results/`: README 숫자의 원시 출력.
+- `docs/images/`: "실행하면 보이는 것" 절의 화면 캡처.
 
 ## 관련 글
 
